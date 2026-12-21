@@ -51,7 +51,7 @@ function playEvent(event) {
   statusEl.textContent = state.message;
 }
 
-function activateHotspot(id) {
+function activateHotspot(id, clickX) {
   let event = 'click';
   if (id === 'plant') event = clickPlant(state);
   else if (id === 'drawer') event = clickDrawer(state);
@@ -63,7 +63,10 @@ function activateHotspot(id) {
   else if (id === 'safe') event = clickSafe(state);
   else if (id === 'doorKey') event = clickDoor(state, 'keyLock');
   else if (id === 'doorDial') event = clickDoor(state, 'dialLock');
-  else if (id === 'doorBolt' || id === 'door') event = clickDoor(state, 'bolt');
+  // Bolt lever: pull right = toward the rising tide, left = against it (jams).
+  else if (id === 'doorBolt' || id === 'door') {
+    event = clickDoor(state, 'bolt', clickX === undefined || clickX >= 1105 ? 'rising' : 'falling');
+  }
   playEvent(event);
 }
 
@@ -100,7 +103,7 @@ function onClick(x, y) {
     return;
   }
   const spot = hotspotAt(x, y);
-  if (spot) activateHotspot(spot.id);
+  if (spot) activateHotspot(spot.id, x);
   else { state.selected = null; playEvent('click'); }
 }
 
@@ -227,7 +230,9 @@ function drawWinBanner(t) {
   c.fillStyle = '#f0e6cc'; c.font = '19px Georgia, serif';
   c.fillText('The tide goes out. The light turns again.', 640, 300);
   c.font = '700 23px Georgia, serif'; c.fillStyle = '#7dffb0';
-  c.fillText(`Time ${fmtTime(state.winTime)}  \u00b7  Hints used ${state.hintsUsed}`, 640, 342);
+  const stars = state.hintsUsed === 0 && state.boltJams === 0 ? '\u2605\u2605\u2605'
+    : state.hintsUsed <= 1 && state.boltJams <= 1 ? '\u2605\u2605\u2606' : '\u2605\u2606\u2606';
+  c.fillText(`${stars}  Time ${fmtTime(state.winTime)}  \u00b7  Hints ${state.hintsUsed}  \u00b7  Bolt jams ${state.boltJams}`, 640, 342);
   c.fillStyle = '#b9c8cf'; c.font = 'italic 16px Georgia, serif';
   const rank = state.winTime < 240 ? 'Keeper\u2019s pace \u2014 the sea barely noticed you.'
     : state.winTime < 420 ? 'A clean escape, boots only slightly wet.'
@@ -245,6 +250,7 @@ function frame(now) {
   const t = now / 1000;
   if (!shotName && !state.flags.escaped) state.elapsed += dt;
   if (state.keypadShake > 0) state.keypadShake = Math.max(0, state.keypadShake - dt * 2.4);
+  if (state.boltShake > 0) state.boltShake = Math.max(0, state.boltShake - dt * 2.2);
   const target = state.flags.escaped ? 1 : 0;
   state.doorSwing += (target - state.doorSwing) * Math.min(1, dt * 1.6);
   if (!shotName && t > nextThunder && !state.flags.escaped) {

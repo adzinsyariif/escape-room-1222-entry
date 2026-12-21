@@ -619,7 +619,30 @@ function drawBoltLock(c, cx, cy, state, t) {
   lockLamp(c, cx + 62, cy - 28, f.boltOpen, t);
 }
 
+// Rising tide water creeping under the door, deeper the longer you take.
+function drawTideWater(c, state, t) {
+  if (state.flags.escaped) return;
+  const depth = Math.min(26, 4 + state.elapsed / 18);
+  const y = 624 - depth;
+  const grad = c.createLinearGradient(0, y, 0, 624);
+  grad.addColorStop(0, 'rgba(64,145,170,.55)'); grad.addColorStop(1, 'rgba(18,52,72,.8)');
+  c.fillStyle = grad; c.fillRect(0, y, 1280, depth);
+  c.strokeStyle = 'rgba(190,235,245,.75)'; c.lineWidth = 1.6;
+  c.beginPath();
+  for (let x = 0; x <= 1280; x += 16) {
+    const wy = y + Math.sin(x / 46 + t * 2.1) * 1.8;
+    if (x === 0) c.moveTo(x, wy); else c.lineTo(x, wy);
+  }
+  c.stroke();
+  c.fillStyle = 'rgba(220,245,250,.8)';
+  for (let i = 0; i < 22; i++) {
+    const fx = (i * 211 + t * 26) % 1280;
+    c.beginPath(); c.arc(fx, y + 3 + (i % 4) * 4, 1.5, 0, 7); c.fill();
+  }
+}
+
 function drawAtmosphere(c, state, t) {
+  drawTideWater(c, state, t);
   // UV beam when the torch is selected: the room answers the tool in your hand.
   if (state.selected === 'uvTorch' && !state.panel) {
     const grad = c.createLinearGradient(640, 640, 704, 210);

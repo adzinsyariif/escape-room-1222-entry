@@ -5,12 +5,17 @@
 export function stageShot(name, state) {
   const f = state.flags;
   if (name === 'play') {
-    // Early game: drawer opened, tide chart under examination.
-    state.inventory = ['screwdriver', 'uvTorch'];
-    f.screwdriverTaken = true; f.drawerOpen = true; f.chartRead = true;
-    state.panel = 'chart';
-    state.elapsed = 96; state.lastProgressAt = 70;
-    state.message = 'The tide chart: three heights circled in red \u2014 3, 8, 2 \u2014 and an arrow climbing right.';
+    // Late game: crank fitted, door dial half-set from the tide chart's heights.
+    state.inventory = ['screwdriver', 'uvTorch', 'brassKey', 'crank'];
+    Object.assign(f, {
+      screwdriverTaken: true, drawerOpen: true, uvRevealed: true, safeOpen: true,
+      crankTaken: true, keyLockOpen: true, chartRead: true, clockRead: true,
+    });
+    state.panel = 'dial';
+    state.dial = [3, 8, 0];
+    state.dialIndex = 2;
+    state.elapsed = 231; state.lastProgressAt = 205;
+    state.message = 'Crank fitted. The chart circled 3, 8, 2 \u2014 two heights set, one to turn.';
     return state;
   }
   if (name === 'keypad') {

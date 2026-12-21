@@ -30,6 +30,8 @@ export function freshState() {
     },
     keypadEntry: '',
     keypadShake: 0,
+    boltJams: 0,              // wrong-direction pulls on the final bolt
+    boltShake: 0,
     dial: [0, 0, 0],
     dialIndex: 0,
     doorSwing: 0,             // 0 shut .. 1 wide open (animated in main)
@@ -194,7 +196,9 @@ function submitKeypad(state) {
   return 'codeWrong';
 }
 
-export function clickDoor(state, part) {
+// direction: 'rising' (right, with the chart's climbing arrow) or 'falling'.
+// The final lock rewards reading the chart: the wrong pull jams the bolt.
+export function clickDoor(state, part, direction) {
   const f = state.flags;
   if (f.escaped) return 'click';
   if (part === 'keyLock') {
@@ -222,6 +226,11 @@ export function clickDoor(state, part) {
   if (!f.keyLockOpen || !f.dialLockOpen) {
     say(state, 'Lock 3: a heavy bolt lever. It will not move while the other locks hold.');
     return 'locked';
+  }
+  if (direction === 'falling') {
+    state.boltJams++; state.boltShake = 1;
+    say(state, 'The bolt jams hard. Against the tide is wrong \u2014 the chart\u2019s arrow climbs the other way.');
+    return 'codeWrong';
   }
   f.boltOpen = true; progress(state);
   say(state, 'Toward the rising tide, as the chart\u2019s arrow climbs. The bolt draws back\u2026');
